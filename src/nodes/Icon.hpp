@@ -42,12 +42,12 @@ public:
 	TaskHolder<geode::utils::web::WebResponse> m_listener;
 
 	void downloadIcon();
-	// void unpackIcon();
+	void unpackIcon();
 
 	//	Experimental Resources
-	//	std::vector<asp::fs::Path> m_tempFiles = {};
-	//	asp::fs::Path exp_getUnzipLocation(bool forceMoreIcons = false);
+	std::vector<asp::fs::Path> m_tempFiles = {};
+	asp::fs::Path exp_getUnzipLocation(bool forceMoreIcons = false);
 
-	// void exp_unpackIcon();
-	// void setTextPopupClosed(SetTextPopup *popup, std::string text) override;
+	void exp_unpackIcon();
+	void setTextPopupClosed(SetTextPopup *popup, std::string text) override;
 };

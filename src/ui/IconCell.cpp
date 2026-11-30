@@ -145,7 +145,7 @@ bool IconCell::init(Icon *icon, bool even)
 	m_descText->setAnchorPoint({0, 0.5f});
 	m_descText->setScale(0.5f);
 
-	float descWidth = 210.f;
+	float descWidth = 400.f;
 	float descScale = 0.45f;
 
 	m_descText->setMaxWidth(descWidth);
