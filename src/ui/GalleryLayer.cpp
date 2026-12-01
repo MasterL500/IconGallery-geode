@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <asp/fs/fs.hpp>
+#include <asp/fs/std.hpp>
 #include "../nodes/Icon.hpp"
 #include "GalleryLayer.hpp"
 #include "GalleryHelp.hpp"
@@ -200,7 +202,7 @@ bool GalleryLayer::init()
 	m_scrollLayer = ScrollLayer::create({340, 220});
 	m_scrollLayer->setZOrder(-2);
 	m_scrollLayer->setID("scroll-layer");
-	this->addChildAtPosition(m_scrollLayer, Anchor::Center, ccp(-170, -110), false);
+	this->addChildAtPosition(m_scrollLayer, Anchor::Center, ccp(0, 0), false);
 
 	//	Page Number Label
 	m_pageLabel = CCLabelBMFont::create("1 to 10 of 9999", "goldFont.fnt");
@@ -224,7 +226,7 @@ bool GalleryLayer::init()
 	this->addChildAtPosition(m_errorLabel, Anchor::Center, ccp(0, 0), false);
 
 	//	If there's no "Icon Pack" settled (via settings), creates one.
-	auto noPackExists = Mod::get()->getSettingValue<std::filesystem::path>("icon-pack-folder").empty();
+	auto noPackExists = Mod::get()->getSettingValue<asp::fs::Path>("icon-pack-folder").empty();
 	if (noPackExists)
 	{
 		this->runAction(CCSequence::create(
@@ -278,7 +280,7 @@ void GalleryLayer::setupIconPack()
 			{
 				auto directory = Loader::get()->getInstalledMod("geode.texture-loader")->getConfigDir() / "packs";
 
-				if (std::filesystem::create_directories(directory / "Icon Gallery"))
+				if (asp::fs::createDir(directory / "Icon Gallery").isOk())
 				{
 					auto json = matjson::makeObject({{"textureldr", "1.5.0"},
 													 {"name", "Downloaded Icons"},
@@ -290,7 +292,7 @@ void GalleryLayer::setupIconPack()
 
 					if (utils::file::writeString(packPath / "pack.json", json.dump()))
 					{
-						Mod::get()->setSettingValue<std::filesystem::path>("icon-pack-folder", packPath);
+						Mod::get()->setSettingValue<asp::fs::Path>("icon-pack-folder", packPath);
 						auto popupSucess = createQuickPopup(
 							"Icon Pack created!",
 							"You can now download icons! To apply them, head to <cg>Texture Loader</c>, move the texture pack named \"<co>Downloaded Icons</c>\" to the right column and reload the textures.",
@@ -305,9 +307,9 @@ void GalleryLayer::setupIconPack()
 						log::error("There was an error while creating the Pack.json");
 					}
 				}
-				else if (std::filesystem::exists(directory / "Icon Gallery"))
+				else if (asp::fs::exists(directory / "Icon Gallery"))
 				{
-					Mod::get()->setSettingValue<std::filesystem::path>("icon-pack-folder", directory / "Icon Gallery");
+					Mod::get()->setSettingValue<asp::fs::Path>("icon-pack-folder", directory / "Icon Gallery");
 					Notification::create("Icon Pack found!", NotificationIcon::Success)->show();
 					log::info("Texture Pack found in the Loader, assigned the settings value to it");
 				}
@@ -630,7 +632,7 @@ void GalleryLayer::onFind(CCObject *sender)
 	{
 		log::debug("Current Search Filter: \"{}\"", m_searchFilter);
 
-		auto popup = SetTextPopup::create(m_searchFilter, "Enter a Name", 100, "Search Icon", "Go", true, 0);
+		auto popup = SetTextPopup::create(m_searchFilter, "Enter a Name", 100, "Search Icon", "Go", true, 0, false, 0, 0);
 		popup->m_delegate = this;
 		popup->setTag(0);
 		popup->show();
@@ -639,7 +641,7 @@ void GalleryLayer::onFind(CCObject *sender)
 	{
 		log::debug("Current Author Filter: \"{}\"", m_authorFilter);
 
-		auto popup = SetTextPopup::create(m_authorFilter, "Enter an User", 100, "Search by Author", "Go", true, 0);
+		auto popup = SetTextPopup::create(m_authorFilter, "Enter an User", 100, "Search by Author", "Go", true, 0, false, 0, 0);
 		popup->m_delegate = this;
 		popup->setTag(1);
 		popup->show();
@@ -674,7 +676,7 @@ void GalleryLayer::setIDPopupClosed(SetIDPopup *popup, int value)
 	fetchGallery();
 };
 
-void GalleryLayer::setTextPopupClosed(SetTextPopup *popup, gd::string text)
+void GalleryLayer::setTextPopupClosed(SetTextPopup *popup, std::string text)
 {
 	if (!popup || popup->m_cancelled)
 		return;
@@ -732,9 +734,9 @@ void GalleryLayer::onSettings(CCObject *)
 
 void GalleryLayer::onFolder(CCObject *)
 {
-	if (!Mod::get()->getSettingValue<std::filesystem::path>("icon-pack-folder").empty())
+	if (!Mod::get()->getSettingValue<asp::fs::Path>("icon-pack-folder").empty())
 	{
-		utils::file::openFolder(Mod::get()->getSettingValue<std::filesystem::path>("icon-pack-folder"));
+		utils::file::openFolder(Mod::get()->getSettingValue<asp::fs::Path>("icon-pack-folder"));
 	}
 	else if (Mod::get()->getSettingValue<bool>("more-icons-folder"))
 	{

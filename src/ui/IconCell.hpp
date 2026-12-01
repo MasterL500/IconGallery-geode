@@ -12,7 +12,7 @@ protected:
 	int m_previewAttempts;
 
 	bool init(Icon *data, bool even);
-	CCLabelBMFont *getGamemodeLabel(IconType gamemode);
+	Label *getGamemodeLabel(IconType gamemode);
 	float getExtraScale(IconType type);
 	CCNode* getTagContainer();
 

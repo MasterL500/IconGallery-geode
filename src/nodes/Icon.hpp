@@ -27,7 +27,7 @@ public:
 
 	//	Extra Info
 	IconCell *m_cell = nullptr;
-	std::filesystem::path m_zipPath;
+	asp::fs::Path m_zipPath;
 	std::vector<std::string> m_collaborators = {};
 
 	//	Creating and adding data
@@ -45,9 +45,9 @@ public:
 	void unpackIcon();
 
 	//	Experimental Resources
-	std::vector<std::filesystem::path> m_tempFiles = {};
-	std::filesystem::path exp_getUnzipLocation(bool forceMoreIcons = false);
+	std::vector<asp::fs::Path> m_tempFiles = {};
+	asp::fs::Path exp_getUnzipLocation(bool forceMoreIcons = false);
 
 	void exp_unpackIcon();
-	void setTextPopupClosed(SetTextPopup *popup, gd::string text) override;
+	void setTextPopupClosed(SetTextPopup *popup, std::string text) override;
 };

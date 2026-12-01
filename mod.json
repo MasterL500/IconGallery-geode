@@ -1,14 +1,14 @@
 {
-	"geode": "5.10.1",
+	"geode": "6.0.0",
 	"gd": {
-		"win": "2.2081",
-		"mac": "2.2081",
-		"ios": "2.2081",
-		"android": "2.2081"
+		"win": "2.2091",
+		"mac": "2.2091",
+		"ios": "2.2091",
+		"android": "2.2091"
 	},
 	"id": "ml5.icon-gallery",
 	"name": "Icon Gallery",
-	"version": "v1.0.0-beta.4",
+	"version": "v1.0.0-beta.5",
 	"developers": [
 		"ML500",
 		"Saritahhh"
@@ -16,7 +16,7 @@
 	"description": "Download and use community-made icons in GD!",
 	"dependencies": {
 		"geode.node-ids": ">=v1.23.3",
-		"hiimjustin000.more_icons": ">=v2.1.0",
+		"hiimjustin000.more_icons": ">=v3.0.0",
 		"geode.texture-loader": ">=1.10.0"
 	},
 	"settings": {
@@ -81,15 +81,15 @@
 			"description": "<cy>***ENGLISH**</c>: Where all the downloaded icons will end up.\nThe mod will set-up a <cc>texture pack</c> at the start and assigns this the location.\n\nMake sure to apply it on the <cg>Texture Loader</c> manager.\n***\n<cy>***SPANISH**</c>: El destino de los iconos que descargues de la Galeria.\nEl mod crea automaticamente un <cc>Texture Pack</c> al inicio y le asigna este destino.\n\nAsegurate de que tengas el Texture Pack aplicado con el <cg>Texture Loader</c>",
 			"default": ""
 		},
-		"experimental-settings":{
+		"experimental-settings": {
 			"type": "title",
 			"name": "Experimental Settings"
 		},
-		"experimental-export":{
+		"experimental-export": {
 			"type": "bool",
 			"name": "New Unpacking Code",
-			"description":"<cy>**ENGLISH**</c>: If you want to test the new icon unpacking function, allows you to rename the icon filename if a name conflict is found.\n\nThis is an experimental feature, to test it out before replacing the main code.\n***\n<cy>**SPANISH**</c>: Si quieres probar la nueva funcion de extraer iconos, que te pide que cambies el nombre de archivo de un icono si se detecta un conflicto.\n\nEsta es una funcion experimental, para ponerla a prueba antes de reemplazar el codigo principal.",
-			"default": false
+			"description": "<cy>**ENGLISH**</c>: If you want to test the new icon unpacking function, allows you to rename the icon filename if a name conflict is found.\n\nThis is an experimental feature, to test it out before replacing the main code.\n***\n<cy>**SPANISH**</c>: Si quieres probar la nueva funcion de extraer iconos, que te pide que cambies el nombre de archivo de un icono si se detecta un conflicto.\n\nEsta es una funcion experimental, para ponerla a prueba antes de reemplazar el codigo principal.",
+			"default": true
 		}
 	},
 	"links": {
