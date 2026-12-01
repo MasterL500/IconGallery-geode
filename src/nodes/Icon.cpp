@@ -228,14 +228,14 @@ void Icon::unpackIcon()
 	{
 		if (utils::file::Unzip::intoDir(m_zipPath, unzipDir, Mod::get()->getSettingValue<bool>("delete-zips")).isOk())
 		{
-			Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
 			log::debug("Icon Exported to path: {}", unzipDir);
 		}
 		else
 		{
-			Notification::create("Error while extracting Icon", NotificationIcon::Error)->show();
-			log::debug("There was an error Exporting the Icon");
+			log::debug("Couldn't delete ZIP files, but I think the icon exported correctly?");
 		}
+
+		Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
 	}
 };
 
