@@ -213,26 +213,25 @@ void Icon::unpackIcon()
 			"No",
 			"Yes", [this, unzipDir](bool no, bool yes)
 			{
-	if(yes){
-		if (utils::file::Unzip::intoDir(m_zipPath, unzipDir, Mod::get()->getSettingValue<bool>("delete-zips")).isOk())
-			{
-				Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
-				log::debug("Icon Exported to path: {}", unzipDir);
-				}
-	
-	} else if(no){
-		Notification::create("Icon Extracting cancelled", NotificationIcon::Error)->show();
-	} });
+				if(yes){
+					if (utils::file::Unzip::intoDir(m_zipPath, unzipDir, Mod::get()->getSettingValue<bool>("delete-zips")).isOk())
+						{
+							Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
+							log::debug("Icon Exported to path: {}", unzipDir);
+							}
+				
+				} else if(no){
+					Notification::create("Icon Extracting cancelled", NotificationIcon::Error)->show();
+				}; 
+			});
 	}
 	else
 	{
-		if (utils::file::Unzip::intoDir(m_zipPath, unzipDir, Mod::get()->getSettingValue<bool>("delete-zips")).isOk())
-		{
-			log::debug("Icon Exported to path: {}", unzipDir);
-		}
-		else
-		{
-			log::debug("Couldn't delete ZIP files, but I think the icon exported correctly?");
+		auto test = utils::file::Unzip::intoDir(m_zipPath, unzipDir, Mod::get()->getSettingValue<bool>("delete-zips"));
+		log::debug("Test results = {}", test.isOk());
+
+		if(test.isErr()){
+			log::error("* Function threw an ERROR: {}", test.unwrapErr());
 		}
 
 		Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
