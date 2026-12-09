@@ -59,7 +59,7 @@ void Icon::downloadIcon()
 	req.onProgress(
 		[this, weak](web::WebProgress const &progress)
 		{
-			log::debug("Download Progress {}", progress.downloadProgress().value_or(0.f));
+			log::debug("Download Progress: {}%", progress.downloadProgress().value_or(0.f));
 
 			if (m_downloadBar && weak.valid())
 				m_downloadBar->setValue(progress.downloadProgress().value_or(0.01f) / 100.0f);
@@ -84,7 +84,7 @@ void Icon::downloadIcon()
 
 					m_zipPath = Mod::get()->getConfigDir() / zipfileName;
 
-					log::debug("* Icon Downloaded?");
+					log::info("Icon Downloaded.");
 
 					if (m_cell)
 						m_cell->updateStatus();
@@ -163,80 +163,106 @@ void Icon::downloadIcon()
 //	Unpacking shenanigans
 void Icon::unpackIcon()
 {
-	std::vector<std::string> modeFolders = {
-		"icon",
-		"ship",
-		"ball",
-		"ufo",
-		"wave",
-		"robot",
-		"spider",
-		"swing",
-		"jetpack"};
-	auto gamemode = modeFolders[(int)m_gamemode];
+	auto tempPath = Mod::get()->getConfigDir() / "temp" / geode::utils::string::replace(m_fileName, ".gdicon", "");
+	auto tempRes = utils::file::Unzip::intoDir(m_zipPath, tempPath, Mod::get()->getSettingValue<bool>("delete-zips"));
 
-	//	This is prone to issues, I know.
-	asp::fs::Path path = Mod::get()->getSettingValue<asp::fs::Path>("icon-pack-folder");
-	asp::fs::Path unzipDir = (m_format == IconFormat::MoreIcons) || Mod::get()->getSettingValue<bool>("vanilla-more-icons") ? (path / "config" / "hiimjustin000.more_icons" / gamemode) : (path / "icons");
-
-	//	Special locations (if their settings are enabled)
-	if (m_format == IconFormat::Vanilla && Mod::get()->getSettingValue<bool>("resources-folder"))
+	if (tempRes.isErr())
 	{
-		log::debug("Resources Folder Enabled");
-		unzipDir = geode::dirs::getResourcesDir() / "icons";
-	}
-	else if (Mod::get()->getSettingValue<bool>("more-icons-folder"))
-	{
-		log::debug("More Icons Folder Enabled");
-		unzipDir = Loader::get()->getInstalledMod("hiimjustin000.more_icons")->getConfigDir() / gamemode;
-	}
-
-	//	Just made sum BULLSHIT!!!!
-	auto unzipRes = utils::file::Unzip::create(m_zipPath);
-	if (unzipRes.isErr())
-	{
-		return log::error("Unzip::create failed: ", unzipRes.unwrapErr());
+		Notification::create("Error while Unpacking", NotificationIcon::Error)->show();
+		log::error("ERROR [While creating temporary files folder]: {}", tempRes.unwrapErr());
+		return;
 	};
 
-	//	Pray for me
-	auto unzip = std::move(unzipRes).unwrap();
-	auto entries = unzip.getEntries();
-
-	//	Verifies if the sprites exist (they are all named the same, so)
-	if (asp::fs::exists(unzipDir / entries[0]))
+	auto tempDirRes = utils::file::readDirectory(tempPath, false);
+	if (tempDirRes.isErr())
 	{
-		auto entryName = utils::string::split(entries[0].stem().value(), "-");
+		Notification::create("Error while Unpacking", NotificationIcon::Error)->show();
+		log::error("ERROR [While reading Directory of Temp Path]: {}", tempDirRes.unwrapErr());
+		return;
+	};
+
+	m_tempFiles = std::move(tempDirRes).unwrap();
+	auto unzipPath = exp_getUnzipLocation();
+
+	if (asp::fs::exists(unzipPath / m_tempFiles[0].filename().value()))
+	{
+		auto filename = utils::string::split(m_tempFiles[0].stem().value(), "-");
 
 		auto popup = createQuickPopup(
 			"Overwrite Icon?",
-			"There's already an icon named \"<cg>" + entryName[0] + "</c>\", are you sure you want to <cy>overwrite</c> it?",
+			"There's already an icon named \"<cg>" + filename[0] + "</c>\", are you sure you want to <cy>overwrite</c> it?",
 			"No",
-			"Yes", [this, unzipDir](bool no, bool yes)
+			"Yes",
+			[this, unzipPath](bool no, bool yes)
 			{
-				if(yes){
-					if (utils::file::Unzip::intoDir(m_zipPath, unzipDir, Mod::get()->getSettingValue<bool>("delete-zips")).isOk())
-						{
-							Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
-							log::debug("Icon Exported to path: {}", unzipDir);
-							}
-				
-				} else if(no){
+				if (yes)
+				{
+					log::info("Overwritting files of Icon named \"{}\"", m_tempFiles[0].filename().value());
+					moveTempFiles();
+				}
+				else if (no)
+				{
 					Notification::create("Icon Extracting cancelled", NotificationIcon::Error)->show();
-				}; 
+					log::warn("The user has cancelled the process.");
+				};
 			});
 	}
 	else
 	{
-		auto test = utils::file::Unzip::intoDir(m_zipPath, unzipDir, Mod::get()->getSettingValue<bool>("delete-zips"));
-		log::debug("Test results = {}", test.isOk());
-
-		if(test.isErr()){
-			log::error("* Function threw an ERROR: {}", test.unwrapErr());
-		}
-
-		Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
+		moveTempFiles();
 	}
 };
+
+void Icon::moveTempFiles()
+{
+	auto tempPath = Mod::get()->getConfigDir() / "temp" / geode::utils::string::replace(m_fileName, ".gdicon", "");
+	auto unzipPath = exp_getUnzipLocation();
+
+	if (!asp::fs::exists(unzipPath))
+	{
+		auto unzipDirRes = asp::fs::createDir(unzipPath);
+
+		if (unzipDirRes.isOk())
+		{
+			log::debug("Created unzip path: {}", unzipPath);
+		}
+		else
+		{
+			Notification::create("Error while Unzipping...", NotificationIcon::Error)->show();
+			log::error("ERROR [While creating Unzip Path to Icon]: {}", unzipDirRes.unwrapErr());
+			return;
+		}
+	}
+
+	for (int ii = 0; ii < m_tempFiles.size(); ii++)
+	{
+		auto iconRes = asp::fs::rename(m_tempFiles[ii], unzipPath / m_tempFiles[ii].filename().value());
+
+		if (iconRes.isOk())
+		{
+			log::debug("FILE \"{}\" Moved to location.", m_tempFiles[ii].filename().value());
+		}
+		else
+		{
+			log::error("ERROR [While renaming sprite \"{}\": {}", m_tempFiles[ii].filename().value(), iconRes.unwrapErr());
+		}
+	}
+
+	Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
+	log::info("Icon succesfully exported.");
+
+	auto deleteTempRes = asp::fs::removeDirAll(tempPath);
+	if (deleteTempRes.isOk())
+	{
+		log::debug("Temp files of Icon removed succesfully.");
+	}
+	else
+	{
+		log::debug("ERROR [While removing temp files]: {}", deleteTempRes.unwrapErr());
+	}
+
+	return;
+}
 
 //	Experimental feature to unpacking the Icon
 void Icon::exp_unpackIcon()
@@ -249,8 +275,8 @@ void Icon::exp_unpackIcon()
 
 	if (tempRes.isErr())
 	{
-		Notification::create("Error while Unzipping...", NotificationIcon::Error)->show();
-		log::error("* ERROR WHILE UNZIPPING AT TEMP FOLDER: {}", tempRes.unwrapErr());
+		Notification::create("Error while Unpacking", NotificationIcon::Error)->show();
+		log::error("ERROR [While creating temporary files folder]: {}", tempRes.unwrapErr());
 		return;
 	}
 
@@ -258,8 +284,8 @@ void Icon::exp_unpackIcon()
 	auto tempDirRes = utils::file::readDirectory(tempPath, false);
 	if (tempDirRes.isErr())
 	{
-		Notification::create("Error while Unzipping...", NotificationIcon::Error)->show();
-		log::error("* FAILED READING DIRECTORY PATH.");
+		Notification::create("Error while Unpacking", NotificationIcon::Error)->show();
+		log::error("ERROR [While reading Directory of Temp Path]: {}", tempDirRes.unwrapErr());
 		return;
 	};
 
@@ -271,43 +297,55 @@ void Icon::exp_unpackIcon()
 	{
 		if (!asp::fs::exists(unzipPath))
 		{
-			if (asp::fs::createDir(unzipPath).isOk())
+			auto unzipDirRes = asp::fs::createDir(unzipPath);
+
+			if (unzipDirRes.isOk())
 			{
-				log::debug("Unzip Path Created");
+				log::debug("Created unzip path: {}", unzipPath);
 			}
 			else
 			{
-				log::debug("Unzip Path Error");
+				Notification::create("Error while Unzipping...", NotificationIcon::Error)->show();
+				log::error("ERROR [While creating Unzip Path to Icon]: {}", unzipDirRes.unwrapErr());
+				return;
 			}
 		}
 
 		for (int ii = 0; ii < m_tempFiles.size(); ii++)
 		{
-			if (asp::fs::rename(m_tempFiles[ii], unzipPath / m_tempFiles[ii].filename().value()).isOk())
+			auto iconRes = asp::fs::rename(m_tempFiles[ii], unzipPath / m_tempFiles[ii].filename().value());
+
+			if (iconRes.isOk())
 			{
-				log::debug("* FILE \"{}\" MOVED TO LOCATION.", m_tempFiles[ii].filename().value());
+				log::debug("FILE \"{}\" Moved to location.", m_tempFiles[ii].filename().value());
+			}
+			else
+			{
+				log::error("ERROR [While renaming sprite \"{}\": {}", m_tempFiles[ii].filename().value(), iconRes.unwrapErr());
 			}
 		}
 
 		Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
-		log::debug("* Icon succesfully exported.");
+		log::info("Icon succesfully exported.");
 
 		//	WORK IN PROGRESS
-		if (asp::fs::removeDirAll(tempPath).isErr())
+		auto deleteTempRes = asp::fs::removeDirAll(tempPath);
+		if (deleteTempRes.isOk())
 		{
-			log::debug("Hubo un Error");
+			log::debug("Temp files of Icon removed succesfully.");
+		}
+		else
+		{
+			log::debug("ERROR [While removing temp files]: {}", deleteTempRes.unwrapErr());
 		}
 
 		return;
 	}
 
-	log::debug("CONFLICT FOUND");
+	log::warn("Conlfict found on filenames at unzip location.");
 
 	//	Opens the popup to prompt the renaming
 	auto test = m_tempFiles[0].stem().value();
-
-	log::debug("File = {}", test);
-	log::debug("Icon Filename = {}", utils::string::split(test, "-"));
 
 	auto iconFilename = utils::string::split(m_tempFiles[0].stem().value(), "-");
 	auto popup = createQuickPopup(
@@ -321,7 +359,7 @@ void Icon::exp_unpackIcon()
 				setTextPopup->show();
 			} });
 
-	log::debug("* END OF UNZIP FUNCTION.");
+	log::debug("End of experimental unzipping function.");
 }
 
 //	When the popup is closed
@@ -334,16 +372,20 @@ void Icon::setTextPopupClosed(SetTextPopup *popup, std::string text)
 	{
 		//	Notifies the user the process has been cancelled
 		Notification::create("Process cancelled", NotificationIcon::Error)->show();
-		log::debug("* The user has cancelled the process");
+		log::warn("he user has cancelled the process.");
 
 		//	Removes the temporal files (Because why bother?).
 		auto tempPath = Mod::get()->getConfigDir() / "temp" / geode::utils::string::replace(m_fileName, ".gdicon", "");
 
-		if (asp::fs::removeDirAll(tempPath, false).isOk())
+		auto deleteTempRes = asp::fs::removeDirAll(tempPath);
+		if (deleteTempRes.isOk())
 		{
-			log::debug("Directory Deleted");
+			log::debug("Temp files of Icon removed succesfully.");
 		}
-
+		else
+		{
+			log::debug("ERROR [While removing temp files]: {}", deleteTempRes.unwrapErr());
+		}
 		return;
 	}
 
@@ -364,7 +406,7 @@ void Icon::setTextPopupClosed(SetTextPopup *popup, std::string text)
 			//	Then moves the file into the destined folder.
 			if (asp::fs::rename(m_tempFiles[ii], unzipPath / newFilename).isOk())
 			{
-				log::debug("* FILE \"{}\" MOVED TO LOCATION.", newFilename);
+				log::debug("FILE \"{}\" Moved to location.", newFilename);
 			};
 		}
 
@@ -381,21 +423,26 @@ void Icon::setTextPopupClosed(SetTextPopup *popup, std::string text)
 					if (ok)
 					{
 						Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
-						log::debug("* Icon succesfully renamed and exported.");
+						log::info("Icon succesfully renamed and exported.");
 					}
 				});
 		}
 		else
 		{
 			Notification::create("Icon Succesfully Added!", NotificationIcon::Success)->show();
-			log::debug("* Icon succesfully renamed and exported.");
+			log::info("Icon succesfully renamed and exported.");
 		}
 
 		//	Cleans up the temporal files after the process is done.
 		auto tempPath = Mod::get()->getConfigDir() / "temp" / geode::utils::string::replace(m_fileName, ".gdicon", "");
-		if (asp::fs::removeDirAll(tempPath).isOk())
+		auto deleteTempRes = asp::fs::removeDirAll(tempPath);
+		if (deleteTempRes.isOk())
 		{
-			log::debug("* Temp Path removido.");
+			log::debug("Temp files of Icon removed succesfully.");
+		}
+		else
+		{
+			log::debug("ERROR [While removing temp files]: {}", deleteTempRes.unwrapErr());
 		}
 	}
 }
@@ -441,5 +488,6 @@ asp::fs::Path Icon::exp_getUnzipLocation(bool forceMoreIcons)
 	}
 
 	//	Returns the selected location.
+	log::debug("* UNPACK_PATH: The assigned Path for icon unpacking is: {}", unzipPath);
 	return unzipPath;
 };

@@ -43,6 +43,7 @@ public:
 
 	void downloadIcon();
 	void unpackIcon();
+	void moveTempFiles();
 
 	//	Experimental Resources
 	std::vector<asp::fs::Path> m_tempFiles = {};
