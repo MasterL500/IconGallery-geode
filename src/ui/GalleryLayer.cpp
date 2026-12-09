@@ -226,7 +226,10 @@ bool GalleryLayer::init()
 	this->addChildAtPosition(m_errorLabel, Anchor::Center, ccp(0, 0), false);
 
 	//	If there's no "Icon Pack" settled (via settings), creates one.
-	auto noPackExists = Mod::get()->getSettingValue<asp::fs::Path>("icon-pack-folder").empty();
+	auto packFolder = Mod::get()->getSettingValue<asp::fs::Path>("icon-pack-folder");
+	auto noPackExists = packFolder.empty() || (!packFolder.empty() && !asp::fs::exists(packFolder));
+
+	//	It checks if the settings has data (or the player has deleted the pack folder)
 	if (noPackExists)
 	{
 		this->runAction(CCSequence::create(
