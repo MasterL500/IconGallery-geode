@@ -283,7 +283,7 @@ void GalleryLayer::setupIconPack()
 			{
 				auto directory = Loader::get()->getInstalledMod("geode.texture-loader")->getConfigDir() / "packs";
 
-				if (asp::fs::createDir(directory / "IconGallery").isOk())
+				if (asp::fs::createDir(directory / "Icon Gallery").isOk())
 				{
 					auto json = matjson::makeObject({{"textureldr", "1.5.0"},
 													 {"name", "Downloaded Icons"},
@@ -291,7 +291,7 @@ void GalleryLayer::setupIconPack()
 													 {"version", "1.0.0"},
 													 {"author", "Icon Gallery mod"}});
 
-					auto packPath = directory / "IconGallery";
+					auto packPath = directory / "Icon Gallery";
 
 					if (utils::file::writeString(packPath / "pack.json", json.dump()))
 					{
@@ -310,9 +310,9 @@ void GalleryLayer::setupIconPack()
 						log::error("There was an error while creating the Pack.json");
 					}
 				}
-				else if (asp::fs::exists(directory / "IconGallery"))
+				else if (asp::fs::exists(directory / "Icon Gallery"))
 				{
-					Mod::get()->setSettingValue<asp::fs::Path>("icon-pack-folder", directory / "IconGallery");
+					Mod::get()->setSettingValue<asp::fs::Path>("icon-pack-folder", directory / "Icon Gallery");
 					Notification::create("Icon Pack found!", NotificationIcon::Success)->show();
 					log::info("Texture Pack found in the Loader, assigned the settings value to it");
 				}
