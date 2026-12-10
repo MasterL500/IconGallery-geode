@@ -220,7 +220,7 @@ void Icon::moveTempFiles()
 
 	if (!asp::fs::exists(unzipPath))
 	{
-		auto unzipDirRes = asp::fs::createDir(unzipPath);
+		auto unzipDirRes = utils::file::createDirectoryAll(unzipPath);
 
 		if (unzipDirRes.isOk())
 		{
@@ -297,7 +297,7 @@ void Icon::exp_unpackIcon()
 	{
 		if (!asp::fs::exists(unzipPath))
 		{
-			auto unzipDirRes = asp::fs::createDir(unzipPath);
+			auto unzipDirRes = utils::file::createDirectoryAll(unzipPath);
 
 			if (unzipDirRes.isOk())
 			{
