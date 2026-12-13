@@ -1,5 +1,5 @@
 {
-	"geode": "6.0.0",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"mac": "2.2091",
@@ -88,7 +88,7 @@
 		"experimental-export": {
 			"type": "bool",
 			"name": "New Unpacking Code",
-			"description": "<cy>**ENGLISH**</c>: If you want to test the new icon unpacking function, allows you to rename the icon filename if a name conflict is found.\n\nThis is an experimental feature, to test it out before replacing the main code.\n***\n<cy>**SPANISH**</c>: Si quieres probar la nueva funcion de extraer iconos, que te pide que cambies el nombre de archivo de un icono si se detecta un conflicto.\n\nEsta es una funcion experimental, para ponerla a prueba antes de reemplazar el codigo principal.",
+			"description": "<cy>**ENGLISH**</c>: If you want to test the new icon unpacking function, it allows you to rename the icon filename if a name conflict is found.\n\nThis is an experimental feature, so test it out before replacing the main code.\n***\n<cy>**SPANISH**</c>: SSi quieres testear el nuevo codigo de extraer iconos, que te permite renombrar los archivos si hay duplicados.\n\nEsto es una function experimental, para ponerlo a prueba antes que reemplaze el codigo principal.",
 			"default": true
 		}
 	},
