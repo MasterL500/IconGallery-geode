@@ -3,6 +3,9 @@
 ### <cy>v1.0.0-beta.5</c> (Latest)
 
 * <co>Ported to Geometry Dash 2.209</c>
+* <co>Reworked</c> unpacking code (both standard and experimental).
+* <cy>Emojis</c> now work within Icon descriptions (somewhat).
+* <cy>Fixed</c> more typos.
 
 ### <co>v1.0.0-beta.4</c>
 
